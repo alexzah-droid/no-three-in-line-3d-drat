@@ -159,13 +159,15 @@ def leaves(name,q,path):
 
 def verify(name,data,replay):
     old=name=='c08_C2h_diag_b0_a24'
-    basepath=(ROOT.parent/'drat' if old else ROOT)/'proofs'/name
+    basepath=(st.DRAT_DIR if old else ROOT)/'proofs'/name
     cnf,proof=[basepath.with_suffix(ext) for ext in ('.cnf','.drat')]
     log=basepath.with_suffix('.verify.log' if old else '.log')
     assert data==cnf.read_bytes(), name
     if old:
-        records=[json.loads(line) for line in (ROOT.parent/'drat'/'results.jsonl').read_text().splitlines()]
-        rec=next(r for r in records if r['case_id']==name and r['verified'] and r['status']=='UNSAT')
+        records=[json.loads(line) for line in (st.DRAT_DIR/'results.jsonl').read_text().splitlines()]
+        matches=[r for r in records if r['case_id']==name and r['verified'] and r['status']=='UNSAT']
+        assert matches, name
+        rec=matches[-1]
         rec=dict(rec,case=name,solve_s=rec['solve_sec'],verify_s=rec['verify_sec'])
         if (ROOT/'b0_replay.json').exists():
             rechecked=json.loads((ROOT/'b0_replay.json').read_text())

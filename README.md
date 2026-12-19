@@ -39,7 +39,7 @@ Cube-and-conquer splits (dense-layer / diagonal-pattern partitions + residual sy
 | `c08` (`C2h_diag`, $b=0,2,4,6,8$) | **344 / 344** | 3,496.96 | 4,550.17 | 5,120.10 MB |
 | **Total** | **367 / 367** | **3,650.26** | **4,736.11** | **5.38 GB** |
 
-Plus **10 cover/exhaustiveness DRAT proofs** (pattern-list completeness and cube covers), all `s VERIFIED`. The 5.38 GB of binary DRAT is archived externally (not in Git); SHA-256 of every CNF and DRAT is in [`certificates/phase3/`](certificates/phase3/). Scripts: [`scripts/phase3/`](scripts/phase3/); full report: [`reports/report_c11_c08_drat.md`](reports/report_c11_c08_drat.md). Remaining open: `D2_axis` (`c09`), `D2_diag` (`c10`), `S4` (`c14`).
+Plus **cover/exhaustiveness DRAT proofs** (10 for the published split trees; the count is dynamic and rises if timeout-driven re-splitting produces more trees) (pattern-list completeness and cube covers), all `s VERIFIED`. The 5.38 GB of binary DRAT is archived externally (not in Git); SHA-256 of every CNF and DRAT is in [`certificates/phase3/`](certificates/phase3/). Scripts: [`scripts/phase3/`](scripts/phase3/); full report: [`reports/report_c11_c08_drat.md`](reports/report_c11_c08_drat.md). Remaining open: `D2_axis` (`c09`), `D2_diag` (`c10`), `S4` (`c14`).
 
 
 ---
@@ -121,9 +121,16 @@ RUSTFLAGS="-C target-cpu=native -C lto=fat" cargo build --release
 
 ### 4. Re-run DRAT certification from scratch
 
-Requires Python 3, `python-sat` (`PySAT 1.9.dev27` / CaDiCaL 1.9.5), and `marijnheule/drat-trim` (commit `2e3b2dc0ecf9`, compiled with `gcc -O3`):
+Requires Python 3.11+, `python-sat` (`PySAT 1.9.dev27` / CaDiCaL 1.9.5), and `marijnheule/drat-trim` (commit `2e3b2dc0ecf9`, compiled with `gcc -O3`).
+
+Artifacts default to `scripts/drat/` (Phase 2) and `scripts/phase3/` (Phase 3), with drat-trim at `scripts/drat/drat-trim`; override with `N3L_DRAT_DIR` / `N3L_DRAT_TRIM`.
 
 ```bash
-python3 scripts/certify_strata.py
+# Closed Phase-2 strata c07, c12, c13, c15, c18 (40 CNFs):
+python3 scripts/certify_strata.py --strata C2h_axis C2v_mixed C2v_axis C4 C3v --workers 5
+# Exploratory Phase-2 driver (open strata c09/c10/c14 and coarse c08/c11 branches; not needed for the closed bounds):
 python3 scripts/run_phase2.py
+
+# Phase 3 (c11 + c08): Phase-2 c08 b0 leaf + replay, then all leaves, covers, audit:
+python3 scripts/phase3/prepare_b0.py && python3 scripts/phase3/run_all.py && python3 scripts/phase3/verify_phase3.py
 ```

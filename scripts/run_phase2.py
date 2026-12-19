@@ -13,7 +13,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-sys.path.insert(0, "/workspace/no3inline-3d/drat")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import certify_strata as cs
 
 
@@ -84,7 +84,7 @@ with Cadical195(with_proof=True) as s:
 
     try:
         pr = subprocess.run(
-            ["python3", "-c", solver_code],
+            [sys.executable, "-c", solver_code],
             capture_output=True, text=True, timeout=solve_timeout,
         )
         res_line = [ln for ln in pr.stdout.splitlines() if ln.startswith("RESULT_JSON:")]
@@ -136,10 +136,10 @@ with Cadical195(with_proof=True) as s:
                     sol_pts.append(coords[p])
         sol_pts = sorted(set(sol_pts))
         k_found = len(sol_pts)
-        sol_path = f"/workspace/no3inline-3d/best_a3_8_{k_found}.json"
+        sol_path = os.path.join(cs.DRAT_DIR, f"best_a3_8_{k_found}.json")
         with open(sol_path, "w") as sf:
             json.dump({"m": 8, "size": k_found, "points": [list(p) for p in sol_pts]}, sf, indent=2)
-        vr = subprocess.run(["python3", cs.VERIFY_3D, sol_path], capture_output=True, text=True)
+        vr = subprocess.run([sys.executable, cs.VERIFY_3D, sol_path], capture_output=True, text=True)
         record["sat_k"] = k_found
         record["sat_path"] = sol_path
         record["sat_verify"] = vr.stdout.strip()

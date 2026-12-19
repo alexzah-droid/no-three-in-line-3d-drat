@@ -13,7 +13,8 @@ import threading
 import time
 
 HERE = Path(__file__).resolve().parent
-TRIM = HERE.parent / 'drat' / 'drat-trim'
+DRAT_DIR = Path(os.environ.get('N3L_DRAT_DIR', HERE.parent / 'drat')).expanduser().resolve()
+TRIM = Path(os.environ.get('N3L_DRAT_TRIM') or (DRAT_DIR / 'drat-trim')).expanduser().resolve()
 
 
 def solver(cnf, proof, limit):
@@ -53,6 +54,8 @@ def job(name, data, args, slots):
     if cnf.exists() and cnf.read_bytes() != data:
         raise ValueError(f'CNF mismatch for {name}')
     if not cnf.exists():
+        if getattr(args, 'recheck', False):
+            raise ValueError(f'missing CNF for recheck: {name}')
         cnf.write_bytes(data)
     rec = dict(case=name, cnf_sha256=digest(cnf))
     if proof.exists() and meta.exists():
@@ -83,13 +86,20 @@ def job(name, data, args, slots):
         meta.write_text(json.dumps(rec,indent=2))
     with slots:
         t = time.monotonic()
+        # Rechecks write to a temporary log so cover checksums stay stable after report.py.
+        check_log = log if not args.recheck else Path(str(log)+'.recheck')
         try:
-            p = subprocess.run([sys.executable, __file__, '_check', cnf, proof, log, str(args.mib)],
+            p = subprocess.run([sys.executable, __file__, '_check', cnf, proof, check_log, str(args.mib)],
                                timeout=args.verify_seconds)
             rc = p.returncode
         except subprocess.TimeoutExpired:
             rc = 'timeout'
-        status = rc == 0 and 's VERIFIED' in log.read_text().splitlines()
+        status = rc == 0 and check_log.exists() and 's VERIFIED' in check_log.read_text().splitlines()
+        if args.recheck:
+            check_log.unlink(missing_ok=True)
+            if not status:
+                raise ValueError(f'recheck failed for {name}: rc={rc}')
+            return rec
         rec.update(check_rc=rc,verified=status,verify_s=round(time.monotonic()-t,3))
         meta.write_text(json.dumps(rec,indent=2))
     return rec

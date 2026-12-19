@@ -1,5 +1,7 @@
 # Report: 46-Pairs + 3-Unmatched & 45-Pairs + 5-Unmatched Rust Campaign on $[8]^3$ ($a_3(8)$, OEIS A399138)
 
+> **NOTE (v1.0.0 scripts):** the `/workspace/no3inline-3d/...` paths below are archival locations from the original run. Use the repo-relative defaults (`scripts/drat/`, `scripts/phase3/`, `N3L_DRAT_DIR`) described in the root README.
+
 **Date:** 2026-12-19  
 **Directory:** `/workspace/no3inline-3d/search46p3/`  
 **Result:** **No $K ge 95$ (`excess = 0`) found.** Best non-excluded configuration reached **$K = 94$** (`C2_diag` 46+2 / 45+4 outside all 48 cube images of the three known basins).

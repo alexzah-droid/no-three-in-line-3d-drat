@@ -24,10 +24,18 @@ from pysat.card import CardEnc, EncType as CardEncType
 from pysat.solvers import Cadical195
 import pysolvers
 
-DRAT_DIR = "/workspace/no3inline-3d/drat"
+# Working directory for Phase 2 artifacts (CNF, DRAT, logs, results.jsonl).
+# Default: <repo>/scripts/drat (the sibling directory scripts/phase3 expects).
+# Override with N3L_DRAT_DIR; override the checker binary with N3L_DRAT_TRIM.
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DRAT_DIR = os.path.abspath(os.path.expanduser(os.environ.get("N3L_DRAT_DIR", os.path.join(SCRIPT_DIR, "drat"))))
 PROOFS_DIR = os.path.join(DRAT_DIR, "proofs")
-DRAT_TRIM = os.path.join(DRAT_DIR, "drat-trim")
-VERIFY_3D = "/workspace/no3inline-3d/verify_3d.py"
+DRAT_TRIM = os.path.abspath(os.path.expanduser(os.environ.get("N3L_DRAT_TRIM") or os.path.join(DRAT_DIR, "drat-trim")))
+VERIFY_3D = os.environ.get("N3L_VERIFY_3D") or next(
+    (p for p in (os.path.join(SCRIPT_DIR, "verify_3d.py"), os.path.join(DRAT_DIR, "verify_3d.py"))
+     if os.path.exists(p)),
+    os.path.join(SCRIPT_DIR, "verify_3d.py"),
+)
 RESULTS_JSONL = os.path.join(DRAT_DIR, "results.jsonl")
 
 os.makedirs(PROOFS_DIR, exist_ok=True)
@@ -644,10 +652,10 @@ def run_one_case(args):
                     sol_pts.append(coords[p])
         sol_pts = sorted(set(sol_pts))
         k_found = len(sol_pts)
-        sol_path = f"/workspace/no3inline-3d/best_a3_8_{k_found}.json"
+        sol_path = os.path.join(DRAT_DIR, f"best_a3_8_{k_found}.json")
         with open(sol_path, "w") as sf:
             json.dump({"m": 8, "size": k_found, "points": [list(p) for p in sol_pts]}, sf, indent=2)
-        vr = subprocess.run(["python3", VERIFY_3D, sol_path], capture_output=True, text=True)
+        vr = subprocess.run([sys.executable, VERIFY_3D, sol_path], capture_output=True, text=True)
         record["sat_k"] = k_found
         record["sat_path"] = sol_path
         record["sat_verify"] = vr.stdout.strip()
@@ -682,6 +690,14 @@ def main():
         return
 
     # Load already-verified case_ids so restarts are idempotent
+    def fresh_cnf_sha(c):
+        h = hashlib.sha256()
+        h.update(f"p cnf {c['nv']} {len(c['clauses'])}\n".encode())
+        for cl in c["clauses"]:
+            h.update((" ".join(map(str, cl)) + " 0\n").encode())
+        return h.hexdigest()
+
+    wanted = {c["case_id"]: c for c in all_cases}
     done_ok = set()
     if os.path.exists(RESULTS_JSONL):
         with open(RESULTS_JSONL) as f:
@@ -689,8 +705,25 @@ def main():
                 if not ln.strip():
                     continue
                 rec = json.loads(ln)
-                if rec.get("verified") and rec.get("status") in ("UNSAT", "SAT"):
-                    done_ok.add(rec["case_id"])
+                # Only validated UNSAT certificates are reused; SAT/other records are re-run.
+                if not (rec.get("verified") and rec.get("status") == "UNSAT"):
+                    continue
+                if True:
+                    # Only trust a cached UNSAT if its proof artifacts are present and match.
+                    cnf_p = os.path.join(PROOFS_DIR, f"{rec['case_id']}.cnf")
+                    drat_p = os.path.join(PROOFS_DIR, f"{rec['case_id']}.drat")
+                    log_p = os.path.join(PROOFS_DIR, f"{rec['case_id']}.verify.log")
+                    if not all(os.path.exists(p) for p in (cnf_p, drat_p, log_p)):
+                        continue
+                    if sha256_file(cnf_p) != rec.get("cnf_sha256") or sha256_file(drat_p) != rec.get("drat_sha256"):
+                        continue
+                    case = wanted.get(rec["case_id"])
+                    if case is None or fresh_cnf_sha(case) != rec.get("cnf_sha256"):
+                        continue
+                    with open(log_p) as lf:
+                        if "s VERIFIED" not in lf.read().splitlines():
+                            continue
+                done_ok.add(rec["case_id"])
 
     todo = [c for c in all_cases if c["case_id"] not in done_ok]
     print(f"[RUN] {len(todo)}/{len(all_cases)} cases to run on {args.workers} workers "
@@ -702,12 +735,15 @@ def main():
         tasks.append((meta, c["clauses"], c["orbits"], coords, args.solve_timeout, args.verify_timeout))
 
     t_start = time.monotonic()
+    failed = []
     with ProcessPoolExecutor(max_workers=args.workers) as ex:
         futs = [ex.submit(run_one_case, t) for t in tasks]
         for fut in as_completed(futs):
             rec = fut.result()
             with open(RESULTS_JSONL, "a") as out:
                 out.write(json.dumps(rec) + "\n")
+            if not rec.get("verified"):
+                failed.append(f"{rec['case_id']}:{rec['status']}")
             mb = rec["drat_bytes"] / (1024 * 1024)
             print(
                 f"[DONE {time.monotonic()-t_start:6.1f}s] {rec['case_id']:26s} "
@@ -716,6 +752,8 @@ def main():
                 f"drat={mb:6.2f}MB conflicts={rec['conflicts']}",
                 flush=True,
             )
+    if failed:
+        sys.exit(f"[FAIL] {len(failed)} case(s) not verified: {', '.join(failed)}")
 
 
 if __name__ == "__main__":

@@ -5,8 +5,16 @@ from pathlib import Path
 import sys
 from pysat.card import CardEnc, EncType
 
+import os
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "drat"))
+# Phase 2 artifact directory (b0 proof, results.jsonl, drat-trim). Same default as certify_strata.py.
+DRAT_DIR = Path(os.environ.get("N3L_DRAT_DIR", HERE.parent / "drat")).expanduser().resolve()
+# Repository scripts take precedence over any copies inside the artifact directory.
+for p in (str(HERE.parent), str(HERE)):
+    if p in sys.path:
+        sys.path.remove(p)
+sys.path[:0] = [str(HERE), str(HERE.parent)]
+sys.path.append(str(DRAT_DIR))  # legacy layout fallback only
 import certify_strata as cs
 
 pts, idx, lines = cs.build_grid(8)

@@ -1,5 +1,7 @@
 # Order-4 $O_h$ & $C_{3v}$ Symmetry Strata DRAT Certification Report for $a_3(8)$
 
+> **NOTE (v1.0.0 scripts):** the `/workspace/no3inline-3d/...` paths below are archival locations from the original run. Use the repo-relative defaults (`scripts/drat/`, `scripts/phase3/`, `N3L_DRAT_DIR`) described in the root README.
+
 **Problem:** 3D no-three-in-line on $\{0,\dots,7\}^3$ ($m=8$, $a_3(8)$, OEIS `A399138`), compared against Kudriashov (`arXiv:2609.25133`, §3.4).
 **Solver:** CaDiCaL 1.9.5 (`PySAT 1.9.dev27`, native binary DRAT output).
 **Independent Checker:** `marijnheule/drat-trim` compiled from source with `gcc -O3` (`drat-trim <cnf> <drat> -i`, requiring exit code `0` and exact `s VERIFIED`).

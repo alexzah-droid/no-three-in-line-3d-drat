@@ -39,7 +39,7 @@
 | `c08` (`C2h_diag`, $b=0,2,4,6,8$) | **344 / 344** | 3 496,96 | 4 550,17 | 5 120,10 МБ |
 | **Итого** | **367 / 367** | **3 650,26** | **4 736,11** | **5,38 ГБ** |
 
-Плюс **10 DRAT-доказательств полноты разбиения** (полнота списков паттернов и покрытий кубов), все `s VERIFIED`. 5,38 ГБ бинарных DRAT хранятся вне Git; SHA-256 всех CNF и DRAT — в [`certificates/phase3/`](certificates/phase3/). Скрипты: [`scripts/phase3/`](scripts/phase3/); полный отчёт: [`reports/report_c11_c08_drat.md`](reports/report_c11_c08_drat.md). Открытыми остаются `D2_axis` (`c09`), `D2_diag` (`c10`), `S4` (`c14`).
+Плюс **DRAT-доказательства полноты разбиения** (10 для опубликованных деревьев; число динамическое и растёт, если пересплит по таймауту порождает больше деревьев) (полнота списков паттернов и покрытий кубов), все `s VERIFIED`. 5,38 ГБ бинарных DRAT хранятся вне Git; SHA-256 всех CNF и DRAT — в [`certificates/phase3/`](certificates/phase3/). Скрипты: [`scripts/phase3/`](scripts/phase3/); полный отчёт: [`reports/report_c11_c08_drat.md`](reports/report_c11_c08_drat.md). Открытыми остаются `D2_axis` (`c09`), `D2_diag` (`c10`), `S4` (`c14`).
 
 
 ---
@@ -93,9 +93,16 @@ RUSTFLAGS="-C target-cpu=native -C lto=fat" cargo build --release
 
 ### 4. Полное воспроизведение DRAT-сертификации
 
-Требуются Python 3, `python-sat` (`PySAT 1.9.dev27` / CaDiCaL 1.9.5) и `marijnheule/drat-trim` (коммит `2e3b2dc0ecf9`, собранный с `gcc -O3`):
+Требуется Python 3.11+, `python-sat` (`PySAT 1.9.dev27` / CaDiCaL 1.9.5) и `marijnheule/drat-trim` (коммит `2e3b2dc0ecf9`, собранный с `gcc -O3`).
+
+Артефакты по умолчанию: `scripts/drat/` (фаза 2) и `scripts/phase3/` (фаза 3), drat-trim — `scripts/drat/drat-trim`; переопределяются через `N3L_DRAT_DIR` / `N3L_DRAT_TRIM`.
 
 ```bash
-python3 scripts/certify_strata.py
+# Закрытые страты фазы 2 c07, c12, c13, c15, c18 (40 CNF):
+python3 scripts/certify_strata.py --strata C2h_axis C2v_mixed C2v_axis C4 C3v --workers 5
+# Исследовательский драйвер фазы 2 (открытые c09/c10/c14 и грубые ветви c08/c11; для закрытых оценок не нужен):
 python3 scripts/run_phase2.py
+
+# Фаза 3 (c11 + c08): лист c08 b0 из фазы 2 и его перепроверка, затем все листья, покрытия, аудит:
+python3 scripts/phase3/prepare_b0.py && python3 scripts/phase3/run_all.py && python3 scripts/phase3/verify_phase3.py
 ```

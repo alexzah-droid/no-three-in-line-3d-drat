@@ -9,6 +9,13 @@ import threading
 import certify
 import split
 import strata as st
+from pathlib import Path
+import os
+# Child processes run with cwd=scripts/phase3; pin overrides to absolute paths first.
+if os.environ.get('N3L_DRAT_DIR'):
+    os.environ['N3L_DRAT_DIR'] = str(Path(os.environ['N3L_DRAT_DIR']).expanduser().resolve())
+if os.environ.get('N3L_DRAT_TRIM'):
+    os.environ['N3L_DRAT_TRIM'] = str(Path(os.environ['N3L_DRAT_TRIM']).expanduser().resolve())
 
 
 def batch(args, items):
@@ -66,6 +73,9 @@ def main():
         if args.through==f'b{b}':
             break
     if args.through=='b6':
+        # Generate and drat-trim-verify the cover/exhaustiveness proofs first,
+        # then independently re-run drat-trim on all of them.
+        execute('cover.py')
         execute('cover.py','--recheck')
         execute('audit.py','--manifest','manifest.json')
         execute('report.py')

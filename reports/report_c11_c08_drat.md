@@ -1,5 +1,7 @@
 # Phase 3 DRAT Certification Report: `c11` (`C2v_diag`) & `c08` (`C2h_diag`)
 
+> **NOTE (v1.0.0 scripts):** the `/workspace/no3inline-3d/...` paths below are archival locations from the original run. Use the repo-relative defaults (`scripts/drat/`, `scripts/phase3/`, `N3L_DRAT_DIR`) described in the root README.
+
 **Result: BOTH STRATA 100% CLOSED AND INDEPENDENTLY VERIFIED UNSAT** for $a_3(8) le 94$ on ${0,dots,7}^3$ (OEIS A399138).
 
 This brings the total number of completely closed, DRAT-certified symmetry strata from **5 to 7** (`c07`, `c08`, `c11`, `c12`, `c13`, `c15`, `c18`).

@@ -3,6 +3,7 @@
 Pure CardEnc Orbit-CNF CaDiCaL 1.9.5 attack (no pindakaas needed!).
 Handles weighted orbits by scaling GCD of weights and duplicating literals via alias vars.
 """
+import os
 import json
 import math
 import sys
@@ -183,9 +184,11 @@ def main():
             if (i + 1) in model:
                 sol.extend(orb)
         if verify_exact(coords, sol):
-            out_p = f"/workspace/no3inline-3d/best_a3_8_{len(sol)}.json"
+            out_dir = os.environ.get("N3L_OUT_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "drat"))
+            os.makedirs(out_dir, exist_ok=True)
+            out_p = os.path.join(out_dir, f"best_a3_8_{len(sol)}.json")
             save_sol(coords, sol, out_p)
-            save_sol(coords, sol, "/workspace/no3inline-3d/best_a3_8.json")
+            save_sol(coords, sol, os.path.join(out_dir, "best_a3_8.json"))
             print(f"[orbit_cadical {mode}] *** VERIFIED WORLD RECORD K={len(sol)}! *** -> {out_p}", flush=True)
     solver.delete()
 
