@@ -1,0 +1,21 @@
+# Target arXiv LaTeX manuscripts are kept strictly local
+paper/
+*.tex
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.pdf
+*.synctex.gz
+
+# Large binary DRAT proofs (752.81 MB, tracked by SHA-256 in certificates/manifest.json)
+*.drat
+
+# Build artifacts & caches
+target/
+__pycache__/
+*.pyc
+.DS_Store
