@@ -29,6 +29,19 @@ All five strata remained open (`FEASIBLE` after ~2,400 s CP-SAT) in Kudriashov (
 | `c10` | `D2_diag` | $R_z, d$ | $(0, 0, 128)$ | $\ge 96$ | TIMEOUT (600 s) | 0 / 1 | 600.21 | — | — |
 | `c14` | `S4` | $U$ | $(0, 0, 128)$ | $\ge 96$ | TIMEOUT (600 s) | 0 / 1 | 600.23 | — | — |
 
+### Phase 3 update (19 Dec 2026): `c11` and `c08` fully closed — 7 complete strata
+
+Cube-and-conquer splits (dense-layer / diagonal-pattern partitions + residual symmetry breaking) close the two remaining partial order-4 strata. **7 symmetry strata are now completely DRAT-certified:** `c07`, `c08`, `c11`, `c12`, `c13`, `c15`, `c18` (every $H$-invariant admissible set has $|S| \le 94$).
+
+| Stratum | Verified leaf CNFs | Sum solve (s) | Sum `drat-trim` (s) | Binary DRAT |
+|---|---:|---:|---:|---:|
+| `c11` (`C2v_diag`, all 9 branches) | **23 / 23** | 153.30 | 185.94 | 256.31 MB |
+| `c08` (`C2h_diag`, $b=0,2,4,6,8$) | **344 / 344** | 3,496.96 | 4,550.17 | 5,120.10 MB |
+| **Total** | **367 / 367** | **3,650.26** | **4,736.11** | **5.38 GB** |
+
+Plus **10 cover/exhaustiveness DRAT proofs** (pattern-list completeness and cube covers), all `s VERIFIED`. The 5.38 GB of binary DRAT is archived externally (not in Git); SHA-256 of every CNF and DRAT is in [`certificates/phase3/`](certificates/phase3/). Scripts: [`scripts/phase3/`](scripts/phase3/); full report: [`reports/report_c11_c08_drat.md`](reports/report_c11_c08_drat.md). Remaining open: `D2_axis` (`c09`), `D2_diag` (`c10`), `S4` (`c14`).
+
+
 ---
 
 ## Near-Symmetric Search (`search46p3`)
